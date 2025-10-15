@@ -18,81 +18,111 @@
 // To load it, simply add a second `<link>` to your `root.html.heex` file.
 
 // Include phoenix_html to handle method=PUT/DELETE in forms and buttons.
-import "phoenix_html"
+import "phoenix_html";
 // Establish Phoenix Socket and LiveView configuration.
-import {Socket} from "phoenix"
-import {LiveSocket} from "phoenix_live_view"
-import {hooks as colocatedHooks} from "phoenix-colocated/guestbook"
-import topbar from "../vendor/topbar"
+import { Socket } from "phoenix";
+import { LiveSocket } from "phoenix_live_view";
+import { hooks as colocatedHooks } from "phoenix-colocated/guestbook";
+import topbar from "../vendor/topbar";
 
 // Custom hooks
 const Hooks = {
   RelativeTime: {
     mounted() {
-      this.updateTime()
-      this.timer = setInterval(() => this.updateTime(), 1000)
+      this.updateTime();
     },
     updated() {
-      this.updateTime()
+      if (this.timer) clearTimeout(this.timer);
+      this.updateTime();
     },
     destroyed() {
-      if (this.timer) clearInterval(this.timer)
+      if (this.timer) clearTimeout(this.timer);
     },
     updateTime() {
-      const timestamp = this.el.dataset.timestamp
-      if (!timestamp) return
+      const timestamp = this.el.dataset.timestamp;
+      if (!timestamp) return;
 
-      const date = new Date(timestamp)
-      const now = new Date()
-      const diffInSeconds = Math.floor((now - date) / 1000)
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diffInMs = now - date;
+      const diffInSeconds = Math.floor(diffInMs / 1000);
 
-      let timeString
+      let timeString;
 
-      if (diffInSeconds < 60) {
-        timeString = `${diffInSeconds} ${diffInSeconds === 1 ? 'second' : 'seconds'} ago`
-      } else if (diffInSeconds < 3600) {
-        const minutes = Math.floor(diffInSeconds / 60)
-        timeString = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
-      } else if (diffInSeconds < 86400) {
-        const hours = Math.floor(diffInSeconds / 3600)
-        timeString = `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+      if (diffInMs < minutes(1)) {
+        timeString = `${diffInSeconds} ${diffInSeconds === 1 ? "second" : "seconds"} ago`;
+      } else if (diffInMs < hours(1)) {
+        const mins = Math.floor(diffInMs / minutes(1));
+        timeString = `${mins} ${mins === 1 ? "minute" : "minutes"} ago`;
+      } else if (diffInMs < hours(24)) {
+        const hrs = Math.floor(diffInMs / hours(1));
+        timeString = `${hrs} ${hrs === 1 ? "hour" : "hours"} ago`;
       } else {
         // Format as locale date after 24 hours
         timeString = date.toLocaleString(undefined, {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true
-        })
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        });
       }
 
-      this.el.textContent = timeString
-    }
-  }
+      this.el.textContent = timeString;
+
+      // Calculate next update delay based on current age
+      let nextDelay;
+      if (diffInMs < minutes(1)) {
+        nextDelay = seconds(1);
+      } else if (diffInMs < hours(1)) {
+        nextDelay = seconds(15);
+      } else if (diffInMs < hours(24)) {
+        nextDelay = minutes(2.5);
+      } else {
+        return; // Stop updating for old dates
+      }
+
+      // Schedule next update
+      this.timer = setTimeout(() => this.updateTime(), nextDelay);
+    },
+  },
+};
+
+function seconds(n) {
+  return n * 1000;
 }
 
-const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+function minutes(n) {
+  return seconds(n) * 60;
+}
+
+function hours(n) {
+  return minutes(n) * 60;
+}
+
+const csrfToken = document
+  .querySelector("meta[name='csrf-token']")
+  .getAttribute("content");
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ...Hooks},
-})
+  params: { _csrf_token: csrfToken },
+  hooks: { ...colocatedHooks, ...Hooks },
+});
 
 // Show progress bar on live navigation and form submits
-topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
-window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
-window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+topbar.config({ barColors: { 0: "#29d" }, shadowColor: "rgba(0, 0, 0, .3)" });
+window.addEventListener("phx:page-loading-start", (_info) => topbar.show(300));
+window.addEventListener("phx:page-loading-stop", (_info) => topbar.hide());
 
 // connect if there are any LiveViews on the page
-liveSocket.connect()
+liveSocket.connect();
 
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()
 // >> liveSocket.enableLatencySim(1000)  // enabled for duration of browser session
 // >> liveSocket.disableLatencySim()
-window.liveSocket = liveSocket
+window.liveSocket = liveSocket;
 
 // The lines below enable quality of life phoenix_live_reload
 // development features:
@@ -101,31 +131,37 @@ window.liveSocket = liveSocket
 //     2. click on elements to jump to their definitions in your code editor
 //
 if (process.env.NODE_ENV === "development") {
-  window.addEventListener("phx:live_reload:attached", ({detail: reloader}) => {
-    // Enable server log streaming to client.
-    // Disable with reloader.disableServerLogs()
-    reloader.enableServerLogs()
+  window.addEventListener(
+    "phx:live_reload:attached",
+    ({ detail: reloader }) => {
+      // Enable server log streaming to client.
+      // Disable with reloader.disableServerLogs()
+      reloader.enableServerLogs();
 
-    // Open configured PLUG_EDITOR at file:line of the clicked element's HEEx component
-    //
-    //   * click with "c" key pressed to open at caller location
-    //   * click with "d" key pressed to open at function component definition location
-    let keyDown
-    window.addEventListener("keydown", e => keyDown = e.key)
-    window.addEventListener("keyup", e => keyDown = null)
-    window.addEventListener("click", e => {
-      if(keyDown === "c"){
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        reloader.openEditorAtCaller(e.target)
-      } else if(keyDown === "d"){
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        reloader.openEditorAtDef(e.target)
-      }
-    }, true)
+      // Open configured PLUG_EDITOR at file:line of the clicked element's HEEx component
+      //
+      //   * click with "c" key pressed to open at caller location
+      //   * click with "d" key pressed to open at function component definition location
+      let keyDown;
+      window.addEventListener("keydown", (e) => (keyDown = e.key));
+      window.addEventListener("keyup", (e) => (keyDown = null));
+      window.addEventListener(
+        "click",
+        (e) => {
+          if (keyDown === "c") {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            reloader.openEditorAtCaller(e.target);
+          } else if (keyDown === "d") {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            reloader.openEditorAtDef(e.target);
+          }
+        },
+        true,
+      );
 
-    window.liveReloader = reloader
-  })
+      window.liveReloader = reloader;
+    },
+  );
 }
-

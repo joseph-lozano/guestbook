@@ -94,7 +94,9 @@ defmodule GuestbookWeb.GuestbookLive do
                 <div class="flex items-start justify-between gap-4">
                   <div class="flex-1 min-w-0">
                     <h3 class="card-title text-lg mb-2">{entry.name}</h3>
-                    <p class="text-base-content/90 whitespace-pre-wrap break-words">{entry.message}</p>
+                    <p class="text-base-content/90 whitespace-pre-wrap break-words">
+                      {entry.message}
+                    </p>
                   </div>
                 </div>
                 <div class="text-sm text-base-content/60 mt-3">
