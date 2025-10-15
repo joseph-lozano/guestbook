@@ -25,89 +25,13 @@ import { LiveSocket } from "phoenix_live_view";
 import { hooks as colocatedHooks } from "phoenix-colocated/guestbook";
 import topbar from "../vendor/topbar";
 
-// Custom hooks
-const Hooks = {
-  RelativeTime: {
-    mounted() {
-      this.updateTime();
-    },
-    updated() {
-      if (this.timer) clearTimeout(this.timer);
-      this.updateTime();
-    },
-    destroyed() {
-      if (this.timer) clearTimeout(this.timer);
-    },
-    updateTime() {
-      const timestamp = this.el.dataset.timestamp;
-      if (!timestamp) return;
-
-      const date = new Date(timestamp);
-      const now = new Date();
-      const diffInMs = now - date;
-      const diffInSeconds = Math.floor(diffInMs / 1000);
-
-      let timeString;
-
-      if (diffInMs < minutes(1)) {
-        timeString = `${diffInSeconds} ${diffInSeconds === 1 ? "second" : "seconds"} ago`;
-      } else if (diffInMs < hours(1)) {
-        const mins = Math.floor(diffInMs / minutes(1));
-        timeString = `${mins} ${mins === 1 ? "minute" : "minutes"} ago`;
-      } else if (diffInMs < hours(24)) {
-        const hrs = Math.floor(diffInMs / hours(1));
-        timeString = `${hrs} ${hrs === 1 ? "hour" : "hours"} ago`;
-      } else {
-        // Format as locale date after 24 hours
-        timeString = date.toLocaleString(undefined, {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-          hour12: true,
-        });
-      }
-
-      this.el.textContent = timeString;
-
-      // Calculate next update delay based on current age
-      let nextDelay;
-      if (diffInMs < minutes(1)) {
-        nextDelay = seconds(1);
-      } else if (diffInMs < hours(1)) {
-        nextDelay = seconds(15);
-      } else if (diffInMs < hours(24)) {
-        nextDelay = minutes(2.5);
-      } else {
-        return; // Stop updating for old dates
-      }
-
-      // Schedule next update
-      this.timer = setTimeout(() => this.updateTime(), nextDelay);
-    },
-  },
-};
-
-function seconds(n) {
-  return n * 1000;
-}
-
-function minutes(n) {
-  return seconds(n) * 60;
-}
-
-function hours(n) {
-  return minutes(n) * 60;
-}
-
 const csrfToken = document
   .querySelector("meta[name='csrf-token']")
   .getAttribute("content");
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
-  hooks: { ...colocatedHooks, ...Hooks },
+  hooks: colocatedHooks,
 });
 
 // Show progress bar on live navigation and form submits

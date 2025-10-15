@@ -94,14 +94,12 @@ defmodule GuestbookWeb.GuestbookLive do
                 <div class="flex items-start justify-between gap-4">
                   <div class="flex-1 min-w-0">
                     <h3 class="card-title text-lg mb-2">{entry.name}</h3>
-                    <p class="text-base-content/90 whitespace-pre-wrap break-words">
-                      {entry.message}
-                    </p>
+                    <p class="text-base-content/90 whitespace-pre-wrap break-words" phx-no-format>{entry.message}</p>
                   </div>
                 </div>
                 <div class="text-sm text-base-content/60 mt-3">
                   <span
-                    phx-hook="RelativeTime"
+                    phx-hook=".RelativeTime"
                     id={"timestamp-#{entry.id}"}
                     data-timestamp={DateTime.to_iso8601(entry.inserted_at)}
                   >
@@ -114,6 +112,85 @@ defmodule GuestbookWeb.GuestbookLive do
         </div>
       </div>
     </div>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".RelativeTime">
+      function seconds(n) {
+        return n * 1000;
+      }
+
+      function minutes(n) {
+        return seconds(n) * 60;
+      }
+
+      function hours(n) {
+        return minutes(n) * 60;
+      }
+
+      export default {
+        mounted() {
+          this.updateTime();
+        },
+        updated() {
+          if (this.timer) clearTimeout(this.timer);
+          this.updateTime();
+        },
+        destroyed() {
+          if (this.timer) clearTimeout(this.timer);
+        },
+        updateTime() {
+          const timestamp = this.el.dataset.timestamp;
+          if (!timestamp) return;
+
+          const date = new Date(timestamp);
+          const now = new Date();
+          const diffInMs = now - date;
+          const diffInSeconds = Math.floor(diffInMs / 1000);
+
+          let timeString;
+
+          if (diffInSeconds < 10) {
+            timeString = "just now";
+          } else if (diffInMs < minutes(1)) {
+            timeString = `${diffInSeconds} ${diffInSeconds === 1 ? "second" : "seconds"} ago`;
+          } else if (diffInMs < hours(1)) {
+            const mins = Math.floor(diffInMs / minutes(1));
+            timeString = `${mins} ${mins === 1 ? "minute" : "minutes"} ago`;
+          } else if (diffInMs < hours(24)) {
+            const hrs = Math.floor(diffInMs / hours(1));
+            timeString = `${hrs} ${hrs === 1 ? "hour" : "hours"} ago`;
+          } else {
+            // Format as locale date after 24 hours
+            timeString = date.toLocaleString(undefined, {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            });
+          }
+
+          this.el.textContent = timeString;
+
+          // Calculate next update delay based on current age
+          let nextDelay;
+          if (diffInSeconds < 10) {
+            nextDelay = seconds(1);
+          } else if (diffInMs < minutes(1)) {
+            nextDelay = seconds(1);
+          } else if (diffInMs < hours(1)) {
+            nextDelay = seconds(15);
+          } else if (diffInMs < hours(24)) {
+            nextDelay = minutes(2.5);
+          } else {
+            return; // Stop updating for old dates
+          }
+
+          // Schedule next update
+          this.timer = setTimeout(() => this.updateTime(), nextDelay);
+        },
+      }
+    </script>
     """
   end
 

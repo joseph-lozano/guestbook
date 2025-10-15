@@ -5,7 +5,8 @@
       "Bash(mix ecto.migrate:*)",
       "Bash(mix ecto.create:*)",
       "Bash(mix precommit:*)",
-      "Bash(mix test)"
+      "Bash(mix test)",
+      "WebFetch(domain:hexdocs.pm)"
     ],
     "deny": [],
     "ask": []

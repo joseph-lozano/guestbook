@@ -143,8 +143,8 @@ defmodule GuestbookWeb.GuestbookLiveTest do
 
       {:ok, _index_live, html} = live(conn, ~p"/")
 
-      # Should have timestamp element with RelativeTime hook
-      assert html =~ "phx-hook=\"RelativeTime\""
+      # Should have timestamp element with RelativeTime colocated hook
+      assert html =~ "phx-hook=\"GuestbookWeb.GuestbookLive.RelativeTime\""
       assert html =~ "data-timestamp="
     end
   end
