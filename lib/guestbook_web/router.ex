@@ -17,7 +17,7 @@ defmodule GuestbookWeb.Router do
   scope "/", GuestbookWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", GuestbookLive
   end
 
   # Other scopes may use custom stacks.

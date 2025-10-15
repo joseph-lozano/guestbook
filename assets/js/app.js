@@ -25,11 +25,59 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/guestbook"
 import topbar from "../vendor/topbar"
 
+// Custom hooks
+const Hooks = {
+  RelativeTime: {
+    mounted() {
+      this.updateTime()
+      this.timer = setInterval(() => this.updateTime(), 1000)
+    },
+    updated() {
+      this.updateTime()
+    },
+    destroyed() {
+      if (this.timer) clearInterval(this.timer)
+    },
+    updateTime() {
+      const timestamp = this.el.dataset.timestamp
+      if (!timestamp) return
+
+      const date = new Date(timestamp)
+      const now = new Date()
+      const diffInSeconds = Math.floor((now - date) / 1000)
+
+      let timeString
+
+      if (diffInSeconds < 60) {
+        timeString = `${diffInSeconds} ${diffInSeconds === 1 ? 'second' : 'seconds'} ago`
+      } else if (diffInSeconds < 3600) {
+        const minutes = Math.floor(diffInSeconds / 60)
+        timeString = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
+      } else if (diffInSeconds < 86400) {
+        const hours = Math.floor(diffInSeconds / 3600)
+        timeString = `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+      } else {
+        // Format as locale date after 24 hours
+        timeString = date.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        })
+      }
+
+      this.el.textContent = timeString
+    }
+  }
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, ...Hooks},
 })
 
 // Show progress bar on live navigation and form submits

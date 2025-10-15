@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mix ecto.gen.migration:*)",
+      "Bash(mix ecto.migrate:*)",
+      "Bash(mix ecto.create:*)",
+      "Bash(mix precommit:*)",
+      "Bash(mix test)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
